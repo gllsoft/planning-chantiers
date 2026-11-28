@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#f5f6f8; --panel:#fff; --line:#e3e6ea; --line2:#eef0f3; --text:#1d2430; --muted:#6b7480;
-  --accent:#2f6fde; --late:#d64545; --ok:#2e9d5b; --warn:#e8833a; --nonwork:#f0f2f5; --holiday:#fbeee4;
+  --accent:#2f6fde; --late:#d64545; --ok:#2e9d5b; --warn:#e8833a; --nonwork:#f0f2f5; --holiday:#fbeee4; --atelier:#8a6d3b;
   --leftw:640px;
 }
 *{box-sizing:border-box}
@@ -77,7 +77,14 @@ main{padding:12px 16px;display:flex;flex-direction:column;gap:12px}
 
 .sep .g-left{font-weight:600;color:var(--muted);background:#fafbfc}
 .loadcell{position:absolute;top:6px;bottom:6px;display:flex;align-items:center;justify-content:center;font-size:10px;border-radius:2px;color:#fff}
-.load-ok{background:#8fc9a6} .load-full{background:var(--ok)} .load-over{background:var(--late)}
+.load-ok{background:#8fc9a6} .load-full{background:var(--ok)} .load-over{background:var(--late)} .load-at{background:var(--atelier)}
+.bar.atelier{outline:2px dotted var(--atelier);outline-offset:1px}
+.tag.atelier{color:#fff;background:var(--atelier)}
+.lock{font-size:11px;margin-left:5px;font-weight:400;color:var(--muted)}
+.startbox{display:grid;grid-template-columns:200px 1fr 170px;gap:10px;align-items:end}
+.startbox [hidden]{display:none}
+.warnTxt{color:var(--warn)}
+table.edit td.h input{width:48px;padding:5px 4px}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .card h2{font-size:14px;margin:0 0 8px}
@@ -172,6 +179,8 @@ code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#eef1f5;border-r
       <span><i style="background:repeating-linear-gradient(135deg,#5b8def 0 6px,#b3c9f6 6px 12px)"></i>Reste à faire (prévision)</span>
       <span><i style="height:3px;background:#9aa3ae"></i>Prévu au devis</span>
       <span><i style="box-shadow:0 0 0 2px var(--late);background:#fff"></i>En retard sur le devis</span>
+      <span><i style="background:#5b8def;outline:2px dotted var(--atelier);outline-offset:1px"></i>Phase en atelier</span>
+      <span>🔒 date bloquée · ↪ enchaîné</span>
       <span><i style="width:2px;background:var(--warn)"></i>Aujourd'hui</span>
     </div>
   </div>
@@ -202,28 +211,38 @@ code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#eef1f5;border-r
 
 <!-- Chantier -->
 <dialog id="dlgChantier">
-  <form id="fChantier" style="width:820px">
+  <form id="fChantier" style="width:900px">
     <h2 id="chTitle">Chantier</h2>
     <div class="grid3">
       <label>Nom du chantier<input name="name" required></label>
       <label>Client<input name="client"></label>
       <label>Couleur<input type="color" name="color" style="height:30px;padding:2px"></label>
     </div>
-    <label style="max-width:200px">Date de début souhaitée<input type="date" name="startDate" required></label>
+    <div class="startbox">
+      <label>Début du chantier<select name="startMode">
+        <option value="after">Après un autre chantier</option>
+        <option value="from">À partir d'une date</option>
+        <option value="date">Date bloquée 🔒</option>
+      </select></label>
+      <label id="lAfter">Enchaîner après le chantier<select name="afterId"></select></label>
+      <label id="lDate"><span id="lDateTxt">Date</span><input type="date" name="startDate"></label>
+    </div>
+    <p class="hint" id="startHint"></p>
     <h3>Phases</h3>
-    <p class="hint">Chantier d'une traite = une seule phase. Pour le fractionner, ajoutez des phases ; une phase « Date fixe » peut démarrer plus tard (interruption entre phases).</p>
+    <p class="hint">Chantier d'une traite = une seule phase. Pour le fractionner, ajoutez des phases ; une phase « Date fixe » peut démarrer plus tard (interruption entre phases). Le lieu distingue le travail en atelier du travail sur chantier.</p>
     <table class="edit">
-      <thead><tr><th>Phase</th><th style="width:80px">Devis (h)</th><th style="width:60px">Pers.</th><th style="width:130px">Équipe</th><th style="width:130px">Début</th><th style="width:130px">Date fixe</th><th style="width:60px">Durée</th><th style="width:30px"></th></tr></thead>
+      <thead><tr><th>Phase</th><th style="width:80px">Devis (h)</th><th style="width:56px">Pers.</th><th style="width:120px">Équipe</th><th style="width:96px">Lieu</th><th style="width:124px">Début</th><th style="width:124px">Date fixe</th><th style="width:52px">Durée</th><th style="width:30px"></th></tr></thead>
       <tbody id="phRows"></tbody>
     </table>
     <div><button type="button" id="addPhase">+ Phase</button></div>
+    <div class="info" id="chPreview"></div>
     <menu><button type="button" id="delChantier" class="danger">Supprimer le chantier</button><span class="spacer"></span><button type="button" data-close>Annuler</button><button class="primary">Enregistrer</button></menu>
   </form>
 </dialog>
 
 <!-- Paramètres -->
 <dialog id="dlgSettings">
-  <form id="fSettings" style="width:520px">
+  <form id="fSettings" style="width:760px">
     <h2>Paramètres</h2>
     <label style="max-width:220px">Heures travaillées par jour et par personne<input type="number" name="hoursPerDay" min="1" max="24" step="0.25" required></label>
     <div>
@@ -233,8 +252,12 @@ code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#eef1f5;border-r
     <label class="inline"><input type="checkbox" name="frHolidays"> Exclure les jours fériés français</label>
     <label>Autres jours non travaillés (congés, fermeture…) — un par ligne, AAAA-MM-JJ<textarea name="holidays" rows="3"></textarea></label>
     <h3>Équipes</h3>
-    <table class="edit"><thead><tr><th>Nom</th><th style="width:140px">Capacité (personnes)</th><th style="width:30px"></th></tr></thead><tbody id="teamRows"></tbody></table>
+    <table class="edit"><thead><tr><th>Nom</th><th style="width:190px">Capacité (pers., sans salarié)</th><th style="width:30px"></th></tr></thead><tbody id="teamRows"></tbody></table>
     <div><button type="button" id="addTeam">+ Équipe</button></div>
+    <h3>Salariés et horaires</h3>
+    <p class="hint">Heures travaillées par jour de la semaine (temps partiel : 0 les jours d'absence). Une équipe qui a des salariés est planifiée selon leurs horaires et sa capacité est le nombre de salariés présents chaque jour ; sinon, la capacité et les heures par jour ci-dessus s'appliquent. Les jours non ouvrés de l'entreprise restent non travaillés.</p>
+    <table class="edit"><thead><tr><th>Nom</th><th style="width:130px">Équipe</th><th>Lun</th><th>Mar</th><th>Mer</th><th>Jeu</th><th>Ven</th><th>Sam</th><th>Dim</th><th style="width:56px">Semaine</th><th style="width:30px"></th></tr></thead><tbody id="empRows"></tbody></table>
+    <div><button type="button" id="addEmp">+ Salarié</button></div>
     <div id="dbSection">
       <h3>Base de données</h3>
       <div class="dbbox">
@@ -297,7 +320,7 @@ code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#eef1f5;border-r
       <div><div class="hint" style="margin-bottom:4px">Jours ouvrés</div><div class="days" id="gWorkDays"></div></div>
       <label class="inline"><input type="checkbox" id="gFrHol"> Exclure les jours fériés français</label>
       <h3>Équipes</h3>
-      <p class="hint">Facultatif : une équipe a une capacité (nombre de personnes) ; l'application signale les jours où elle est surchargée.</p>
+      <p class="hint">Facultatif : une équipe a une capacité (nombre de personnes) ; l'application signale les jours où elle est surchargée. Vous pourrez ensuite saisir vos salariés et leurs horaires (temps partiel, vendredi court…) dans « Paramètres ».</p>
       <table class="edit"><thead><tr><th>Nom</th><th style="width:140px">Capacité (personnes)</th><th style="width:30px"></th></tr></thead><tbody id="gTeamRows"></tbody></table>
       <div><button type="button" id="gAddTeam">+ Équipe</button></div>
     </section>
@@ -305,7 +328,7 @@ code{font:12px ui-monospace,Menlo,Consolas,monospace;background:#eef1f5;border-r
     <section data-step="Prise en main" hidden>
       <h2>Prise en main</h2>
       <ol class="glist">
-        <li><b>« + Chantier »</b> : nom, client, date de début souhaitée et une ou plusieurs phases. Chaque phase a un devis en heures, un nombre de personnes et éventuellement une équipe ; sa durée en jours ouvrés est calculée automatiquement. Une phase en « Date fixe » permet d'interrompre le chantier et de le reprendre plus tard.</li>
+        <li><b>« + Chantier »</b> : nom, client, début et une ou plusieurs phases. Le début peut être une <b>date bloquée</b>, une date « à partir du », ou l'<b>enchaînement après un autre chantier</b> (il glisse alors avec lui). Chaque phase a un devis en heures, un nombre de personnes, éventuellement une équipe, et un lieu (atelier ou chantier) ; sa durée en jours ouvrés est calculée automatiquement selon les horaires. Une phase en « Date fixe » permet d'interrompre le chantier et de le reprendre plus tard.</li>
         <li><b>« + Saisie de temps »</b> (ou clic sur une barre du Gantt) : indiquez le temps passé et le <b>reste à faire</b>. C'est le reste à faire qui sert à prévoir la fin ; les phases suivantes glissent automatiquement.</li>
         <li><b>Lire le Gantt</b> :
           <div class="glegend">
@@ -385,26 +408,28 @@ function holidayName(s) {
   return state.settings.holidays.includes(s) ? 'Non travaillé' : null;
 }
 const isWork = s => state.settings.workDays.includes(dow(s)) && !holidayName(s);
-function onOrAfterWork(s) { for (let i = 0; i < 400 && !isWork(s); i++) s = addDays(s, 1); return s; }
-const nextWork = s => onOrAfterWork(addDays(s, 1));
-function addWork(s, n) { for (let i = 0; i < n; i++) s = nextWork(s); return s; }
 
 /* ---------- Données ---------- */
 function demo() {
   const t = todayStr(), mon = addDays(t, -((dow(t) + 6) % 7)), d = n => addDays(mon, n);
-  const ph = (name, hours, people, teamId, startMode = 'after', startDate = '') => ({id: uid(), name, hours, people, teamId, startMode, startDate});
-  const c1 = {id: uid(), name: 'Rénovation maison', client: 'M. Durand', color: '#2f6fde', startDate: d(-14),
+  const ph = (name, hours, people, teamId, startMode = 'after', startDate = '', place = 'chantier') => ({id: uid(), name, hours, people, teamId, place, startMode, startDate});
+  const c1 = {id: uid(), name: 'Rénovation maison', client: 'M. Durand', color: '#2f6fde', startMode: 'from', startDate: d(-14), afterId: '',
     phases: [ph('Démolition', 42, 2, 'tA'), ph('Gros œuvre', 126, 3, 'tB'), ph('Finitions', 84, 2, 'tA')]};
-  const c2 = {id: uid(), name: 'Extension garage', client: 'Mme Morel', color: '#2e9d5b', startDate: d(-7),
+  const c2 = {id: uid(), name: 'Extension garage', client: 'Mme Morel', color: '#2e9d5b', startMode: 'date', startDate: d(-7), afterId: '',
     phases: [ph('Réalisation complète', 70, 2, 'tA')]};
-  const c3 = {id: uid(), name: 'Réfection toiture', client: 'SCI Kerlann', color: '#b5651d', startDate: d(7),
-    phases: [ph('Charpente', 56, 2, 'tB'), ph('Couverture', 63, 3, 'tB', 'date', d(28))]};
+  const c3 = {id: uid(), name: 'Réfection toiture', client: 'SCI Kerlann', color: '#b5651d', startMode: 'after', startDate: d(7), afterId: c2.id,
+    phases: [ph('Taille de la charpente', 28, 2, 'tB', 'after', '', 'atelier'), ph('Charpente', 28, 2, 'tB'), ph('Couverture', 63, 3, 'tB', 'date', d(28))]};
   let ts = 0;
   const e = (p, date, spent, raf, comment = '') => ({id: uid(), phaseId: p.id, date, spent, raf, comment, ts: ts++});
   const [dem, go] = c1.phases, gar = c2.phases[0];
+  const emp = (name, teamId, hours) => ({id: uid(), name, teamId, hours});
   return {
     settings: {hoursPerDay: 7, workDays: [1, 2, 3, 4, 5], frHolidays: true, holidays: []},
     teams: [{id: 'tA', name: 'Équipe A', capacity: 2}, {id: 'tB', name: 'Équipe B', capacity: 3}],
+    employees: [
+      emp('Paul', 'tA', [0, 8, 8, 8, 8, 7, 0]), emp('Lucas', 'tA', [0, 7, 7, 7, 7, 7, 0]),
+      emp('Karim', 'tB', [0, 8, 8, 8, 8, 4, 0]), emp('Hugo', 'tB', [0, 7, 7, 7, 7, 7, 0]), emp('Léa (temps partiel)', 'tB', [0, 7, 7, 0, 7, 0, 0]),
+    ],
     chantiers: [c1, c2, c3],
     entries: [
       e(dem, d(-14), 14, 28), e(dem, d(-13), 14, 21, 'Cloison porteuse imprévue'), e(dem, d(-12), 14, 7), e(dem, d(-11), 7, 0),
@@ -413,12 +438,23 @@ function demo() {
     ],
   };
 }
-const emptyState = () => ({settings: {hoursPerDay: 7, workDays: [1, 2, 3, 4, 5], frHolidays: true, holidays: []}, teams: [], chantiers: [], entries: []});
+const emptyState = () => ({settings: {hoursPerDay: 7, workDays: [1, 2, 3, 4, 5], frHolidays: true, holidays: []}, teams: [], employees: [], chantiers: [], entries: []});
+// Complète les données d'une version antérieure (base, sauvegarde ou JSON importé).
+function normalize(s) {
+  s.teams ||= []; s.employees ||= [];
+  for (const e of s.employees) { e.teamId ||= ''; e.hours = Array.from({length: 7}, (_, d) => Math.max(0, +e.hours?.[d] || 0)); }
+  for (const c of s.chantiers) {
+    c.startMode = ['date', 'from', 'after'].includes(c.startMode) ? c.startMode : 'from';
+    c.startDate ||= ''; c.afterId ||= '';
+    for (const p of c.phases) p.place = p.place === 'atelier' ? 'atelier' : 'chantier';
+  }
+  return s;
+}
 
 /* ---------- Stockage : base SQLite gérée par l'application (voir main.js / db.js) ---------- */
 const api = window.planningApi;
 let saveError = false;
-async function load() { return await api.load() || emptyState(); }
+async function load() { return normalize(await api.load() || emptyState()); }
 function save() {
   api.save(state).then(() => { saveError = false; }).catch(err => {
     if (!saveError) alert("Impossible d'enregistrer dans la base de données :\n" + err.message);
@@ -433,60 +469,129 @@ let state = emptyState();
 const ui = {zoom: 'day', collapsed: new Set()};
 
 /* ---------- Moteur de planification ----------
-   - Devis en heures -> durée en jours ouvrés = ceil(heures / (h/jour × personnes)).
-   - Ligne de base : enchaînement des phases selon le devis initial.
+   - Capacité d'une phase un jour donné : si son équipe a des salariés, somme des horaires des
+     « personnes » salariés présents ce jour-là (les plus gros horaires d'abord) ; sinon personnes × h/jour.
+     Les jours non ouvrés de l'entreprise (jours cochés, fériés, fermetures) restent non travaillés.
+   - Devis en heures -> durée : jours cumulés jusqu'à couvrir les heures (au moins un jour).
+   - Début d'un chantier : date bloquée, à partir d'une date, ou après un autre chantier
+     (lendemain de sa fin, et pas avant la date facultative) ; il glisse si le précédent glisse.
+   - Ligne de base : enchaînement selon le devis initial.
    - Prévision : le RAF de la dernière saisie remplace le devis ; le reste démarre
      au plus tôt le lendemain de la dernière saisie et jamais avant aujourd'hui.
-     Les phases suivantes (mode « après ») glissent en conséquence. */
+     Les phases suivantes (mode « après ») et les chantiers enchaînés glissent en conséquence. */
+// Salariés retenus par équipe : ceux qui ont des heures sur au moins un jour ouvré de l'entreprise.
+function teamStaff() {
+  const by = {};
+  for (const e of state.employees || [])
+    if (e.teamId && e.hours.some((h, d) => +h > 0 && state.settings.workDays.includes(d))) (by[e.teamId] ??= []).push(e);
+  return by;
+}
+// Capacité (personnes présentes) d'une équipe un jour donné.
+function teamCapacity(staff, t, d) {
+  const emps = staff[t.id];
+  if (!emps) return +t.capacity || 0;
+  return isWork(d) ? emps.filter(e => +e.hours[dow(d)] > 0).length : 0;
+}
 function compute() {
-  const hpd = +state.settings.hoursPerDay || 7, todayW = onOrAfterWork(todayStr());
-  const R = {phases: {}, chantiers: {}, load: {}};
+  const hpd = +state.settings.hoursPerDay || 7, today = todayStr();
+  const R = {phases: {}, chantiers: {}, load: {}, atelier: {}, staff: teamStaff()};
   const byPhase = {};
   [...state.entries].sort((a, b) => a.date.localeCompare(b.date) || a.ts - b.ts)
     .forEach(e => (byPhase[e.phaseId] ??= []).push(e));
-  const addLoad = (teamId, from, to, people) => {
-    if (!teamId || !from) return;
-    const L = (R.load[teamId] ??= {});
-    for (let d = from; d <= to; d = addDays(d, 1)) if (isWork(d)) L[d] = (L[d] || 0) + people;
+
+  // Heures disponibles et personnes présentes pour une phase un jour donné.
+  const dayMemo = new Map();
+  const day = (p, d) => {
+    const k = p.id + d; if (dayMemo.has(k)) return dayMemo.get(k);
+    const people = Math.max(1, +p.people || 1), emps = R.staff[p.teamId];
+    let v = {h: 0, n: 0};
+    if (isWork(d)) {
+      if (!emps) v = {h: people * hpd, n: people};
+      else {
+        const hs = emps.map(e => +e.hours[dow(d)] || 0).filter(h => h > 0).sort((a, b) => b - a).slice(0, people);
+        v = {h: hs.reduce((s, h) => s + h, 0), n: hs.length};
+      }
+    }
+    dayMemo.set(k, v); return v;
   };
-  for (const c of state.chantiers) {
+  const firstDay = (p, s) => { for (let i = 0; i < 800 && !day(p, s).h; i++) s = addDays(s, 1); return s; };
+  // Dernier jour nécessaire pour réaliser `hours` à partir du jour travaillé `s`, et nombre de jours.
+  const span = (p, s, hours) => {
+    let left = hours, n = 1;
+    for (let i = 0; i < 4000; i++, n++) { left -= day(p, s).h; if (left <= 1e-9) break; s = firstDay(p, addDays(s, 1)); }
+    return {end: s, days: n};
+  };
+  const addLoad = (p, from, to) => {
+    if (!from) return;
+    for (let d = from; d <= to; d = addDays(d, 1)) {
+      const {n} = day(p, d); if (!n) continue;
+      if (p.teamId) { const L = (R.load[p.teamId] ??= {}); const x = (L[d] ??= {n: 0, at: 0}); x.n += n; if (p.place === 'atelier') x.at += n; }
+      if (p.place === 'atelier') R.atelier[d] = (R.atelier[d] || 0) + n;
+    }
+  };
+
+  const byId = Object.fromEntries(state.chantiers.map(c => [c.id, c])), visiting = new Set();
+  const doChantier = c => {
+    if (R.chantiers[c.id]) return R.chantiers[c.id];
+    visiting.add(c.id);
+    // Chantier précédent (enchaînement) ; une boucle éventuelle est ignorée.
+    const pc = c.startMode === 'after' && byId[c.afterId] && !visiting.has(c.afterId) ? doChantier(byId[c.afterId]) : null;
+    const floor = c.startDate || (pc ? '' : today);
+    const chBase = c.startMode === 'date' ? c.startDate : maxD(floor, pc ? addDays(pc.baseEnd, 1) : '');
+    const chPlan = c.startMode === 'date' ? c.startDate : maxD(floor, pc ? addDays(pc.end, 1) : '');
     let prevBase = null, prevFc = null;
-    const A = {hours: 0, spent: 0, raf: 0, start: null, end: null, baseStart: null, baseEnd: null, late: false};
+    const A = {hours: 0, spent: 0, raf: 0, start: null, end: null, baseStart: null, baseEnd: null, late: false,
+      hAtelier: 0, pred: pc ? c.afterId : null, planStart: chPlan};
     for (const p of c.phases) {
-      const people = Math.max(1, +p.people || 1), cap = hpd * people, hours = +p.hours || 0;
+      const people = Math.max(1, +p.people || 1), hours = +p.hours || 0;
       const fixed = p.startMode === 'date' && p.startDate;
-      const baseStart = onOrAfterWork(fixed ? p.startDate : prevBase ? addDays(prevBase, 1) : c.startDate);
-      const baseEnd = addWork(baseStart, Math.max(1, Math.ceil(hours / cap)) - 1);
+      const baseStart = firstDay(p, fixed ? p.startDate : prevBase ? addDays(prevBase, 1) : chBase);
+      const {end: baseEnd, days: baseDays} = span(p, baseStart, hours);
       const ents = byPhase[p.id] || [];
       const spent = ents.reduce((s, e) => s + (+e.spent || 0), 0);
       const raf = ents.length ? (+ents[ents.length - 1].raf || 0) : hours;
       const realStart = ents.length ? ents[0].date : null, lastDate = ents.length ? ents[ents.length - 1].date : null;
-      const planStart = onOrAfterWork(fixed ? p.startDate : prevFc ? addDays(prevFc, 1) : c.startDate);
-      let remStart = null, end;
+      const planStart = fixed ? p.startDate : prevFc ? addDays(prevFc, 1) : chPlan;
+      let remStart = null, end, remDays = 0;
       if (raf > 0) {
-        remStart = lastDate ? maxD(nextWork(lastDate), todayW) : maxD(planStart, todayW);
-        end = addWork(remStart, Math.ceil(raf / cap) - 1);
+        remStart = firstDay(p, lastDate ? maxD(addDays(lastDate, 1), today) : maxD(planStart, today));
+        ({end, days: remDays} = span(p, remStart, raf));
       } else end = lastDate || baseEnd;
       const forecast = spent + raf;
-      const r = {baseStart, baseEnd, realStart, lastDate, remStart, end, spent, raf, hours, people, forecast,
+      const r = {baseStart, baseEnd, baseDays, realStart, lastDate, remStart, end, spent, raf, hours, people, forecast,
         ecart: forecast - hours, pct: forecast > 0 ? spent / forecast : 0, late: end > baseEnd,
-        status: !ents.length ? 'todo' : raf > 0 ? 'wip' : 'done', remDays: remStart ? Math.ceil(raf / cap) : 0,
-        start: realStart || remStart || baseStart};
+        status: !ents.length ? 'todo' : raf > 0 ? 'wip' : 'done', remDays,
+        start: realStart || remStart || baseStart, atelier: p.place === 'atelier'};
       R.phases[p.id] = r;
-      addLoad(p.teamId, realStart, lastDate, people);
-      addLoad(p.teamId, remStart, remStart ? end : null, people);
+      addLoad(p, realStart, lastDate);
+      addLoad(p, remStart, remStart ? end : null);
       prevBase = baseEnd; prevFc = end;
       A.hours += hours; A.spent += spent; A.raf += raf; A.late ||= r.late;
+      if (r.atelier) A.hAtelier += hours;
       if (!A.start || r.start < A.start) A.start = r.start;
       if (!A.end || end > A.end) A.end = end;
       if (!A.baseStart || baseStart < A.baseStart) A.baseStart = baseStart;
       if (!A.baseEnd || baseEnd > A.baseEnd) A.baseEnd = baseEnd;
     }
     A.forecast = A.spent + A.raf; A.ecart = A.forecast - A.hours; A.pct = A.forecast > 0 ? A.spent / A.forecast : 0;
-    R.chantiers[c.id] = A;
-  }
+    visiting.delete(c.id);
+    return R.chantiers[c.id] = A;
+  };
+  state.chantiers.forEach(doChantier);
   return R;
 }
+// Chantiers qui dépendent (directement ou par enchaînement) du chantier `id`.
+function dependents(id) {
+  const out = new Set([id]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const c of state.chantiers) if (c.startMode === 'after' && out.has(c.afterId) && !out.has(c.id)) { out.add(c.id); grew = true; }
+  }
+  out.delete(id); return out;
+}
+const startLabel = c => c.startMode === 'date' ? `Date bloquée : ${fdl(c.startDate)}`
+  : c.startMode === 'after' ? `Après « ${state.chantiers.find(x => x.id === c.afterId)?.name ?? '?'} »${c.startDate ? `, pas avant le ${fdl(c.startDate)}` : ''}`
+  : `À partir du ${fdl(c.startDate)}`;
 
 /* ---------- Rendu ---------- */
 function render() {
@@ -498,13 +603,13 @@ function renderKpis(R) {
   const all = Object.values(R.chantiers), ph = Object.values(R.phases);
   const sum = k => all.reduce((s, a) => s + a[k], 0);
   const hpd = state.settings.hoursPerDay, ecart = sum('ecart');
-  const over = Object.entries(R.load).reduce((n, [tid, L]) => {
-    const cap = state.teams.find(t => t.id === tid)?.capacity ?? Infinity;
-    return n + Object.entries(L).filter(([d, v]) => d >= todayStr() && v > cap).length;
-  }, 0);
+  const over = state.teams.reduce((n, t) =>
+    n + Object.entries(R.load[t.id] || {}).filter(([d, v]) => d >= todayStr() && v.n > teamCapacity(R.staff, t, d)).length, 0);
+  const hAt = sum('hAtelier');
   $('#kpis').innerHTML = [
     [state.chantiers.length, 'chantiers'],
     [num(sum('hours')) + ' h', `devis (${num(sum('hours') / hpd)} j·h)`],
+    [`${num(hAt)} h <span class="muted" style="font-size:13px;font-weight:400">/ ${num(sum('hours') - hAt)} h</span>`, 'devis atelier / chantier'],
     [num(sum('spent')) + ' h', 'temps passé'],
     [num(sum('raf')) + ' h', `reste à faire (${num(sum('raf') / hpd)} j·h)`],
     [`<span class="${ecart > 0 ? 'pos' : 'neg'}">${signed(ecart)} h</span>`, 'écart prévision / devis'],
@@ -557,26 +662,26 @@ function renderGantt(R) {
     const A = R.chantiers[c.id], open = !ui.collapsed.has(c.id);
     const late = A.end && A.baseEnd && A.end > A.baseEnd;
     rows += `<div class="g-row row-ch">${left([
-      `<button class="icon" data-act="toggle" data-id="${c.id}">${open ? '▾' : '▸'}</button><span class="dot" style="background:${c.color}"></span><span class="clickable" data-act="edit" data-id="${c.id}" title="Modifier le chantier">${esc(c.name)}</span> <span class="muted" style="font-weight:400">${esc(c.client)}</span>`,
+      `<button class="icon" data-act="toggle" data-id="${c.id}">${open ? '▾' : '▸'}</button><span class="dot" style="background:${c.color}"></span><span class="clickable" data-act="edit" data-id="${c.id}" title="Modifier le chantier">${esc(c.name)}</span>${c.startMode === 'date' ? '<span class="lock" title="Date de début bloquée">🔒</span>' : c.startMode === 'after' ? '<span class="lock" title="Enchaîné après un autre chantier">↪</span>' : ''} <span class="muted" style="font-weight:400">${esc(c.client)}</span>`,
       num(A.hours), num(A.hours / hpd), num(A.spent), num(A.raf),
       `<span class="${A.ecart > 0 ? 'pos' : A.ecart < 0 ? 'neg' : ''}">${signed(A.ecart)}</span>`,
       `<span class="${late ? 'lateTxt' : ''}">${fd(A.end)}</span>`])}
       <div class="g-time" style="width:${tw}px">${A.start ? `
         <div class="base" style="left:${X(A.baseStart)}px;width:${W(A.baseStart, A.baseEnd)}px"></div>
-        <div class="sum" style="--c:${c.color};left:${X(A.start)}px;width:${W(A.start, A.end)}px" data-tip="${esc(c.name)}\nPrévision : ${fdl(A.start)} → ${fdl(A.end)}\nDevis : ${fdl(A.baseStart)} → ${fdl(A.baseEnd)}\nAvancement : ${Math.round(A.pct * 100)} %"></div>
+        <div class="sum" style="--c:${c.color};left:${X(A.start)}px;width:${W(A.start, A.end)}px" data-tip="${esc(c.name)}\nDébut : ${esc(startLabel(c))}\nPrévision : ${fdl(A.start)} → ${fdl(A.end)}\nDevis : ${fdl(A.baseStart)} → ${fdl(A.baseEnd)}\nAvancement : ${Math.round(A.pct * 100)} %"></div>
         <span class="blabel" style="left:${X(A.end) + dw + 6}px">${Math.round(A.pct * 100)} %${late ? ` · <span class="lateTxt">+${diffDays(A.baseEnd, A.end)} j</span>` : ''}</span>` : ''}
       </div></div>`;
     if (!open) continue;
     for (const p of c.phases) {
       const r = R.phases[p.id];
       const st = {todo: '', wip: '<span class="status" title="En cours">●</span>', done: '<span class="status neg" title="Terminée">✔</span>'}[r.status];
-      const tip = `${esc(c.name)} — ${esc(p.name)}\nDevis : ${num(r.hours)} h (${num(r.hours / hpd)} j·h, ${r.people} pers.)\nPassé : ${num(r.spent)} h · RAF : ${num(r.raf)} h\nPrévu devis : ${fdl(r.baseStart)} → ${fdl(r.baseEnd)}\nPrévision : ${fdl(r.start)} → ${fdl(r.end)}${r.late ? `\nRetard : ${diffDays(r.baseEnd, r.end)} jours calendaires` : ''}\n(clic = saisir du temps)`;
+      const tip = `${esc(c.name)} — ${esc(p.name)}${r.atelier ? ' (atelier)' : ''}\nDevis : ${num(r.hours)} h (${num(r.hours / hpd)} j·h, ${r.people} pers.)\nPassé : ${num(r.spent)} h · RAF : ${num(r.raf)} h\nPrévu devis : ${fdl(r.baseStart)} → ${fdl(r.baseEnd)}\nPrévision : ${fdl(r.start)} → ${fdl(r.end)}${r.late ? `\nRetard : ${diffDays(r.baseEnd, r.end)} jours calendaires` : ''}\n(clic = saisir du temps)`;
       let bars = `<div class="base" style="left:${X(r.baseStart)}px;width:${W(r.baseStart, r.baseEnd)}px"></div>`;
-      if (r.realStart) bars += `<div class="bar done" style="--c:${c.color};left:${X(r.realStart)}px;width:${W(r.realStart, r.lastDate)}px" data-act="saisie" data-id="${p.id}" data-tip="${tip}"></div>`;
-      if (r.remStart) bars += `<div class="bar rem ${r.late ? 'late' : ''}" style="--c:${c.color};left:${X(r.remStart)}px;width:${W(r.remStart, r.end)}px" data-act="saisie" data-id="${p.id}" data-tip="${tip}"></div>`;
+      if (r.realStart) bars += `<div class="bar done ${r.atelier ? 'atelier' : ''}" style="--c:${c.color};left:${X(r.realStart)}px;width:${W(r.realStart, r.lastDate)}px" data-act="saisie" data-id="${p.id}" data-tip="${tip}"></div>`;
+      if (r.remStart) bars += `<div class="bar rem ${r.late ? 'late' : ''} ${r.atelier ? 'atelier' : ''}" style="--c:${c.color};left:${X(r.remStart)}px;width:${W(r.remStart, r.end)}px" data-act="saisie" data-id="${p.id}" data-tip="${tip}"></div>`;
       bars += `<span class="blabel" style="left:${X(r.end) + dw + 6}px">${Math.round(r.pct * 100)} %</span>`;
       rows += `<div class="g-row row-ph">${left([
-        `<span class="clickable" data-act="saisie" data-id="${p.id}" title="Saisir du temps">${esc(p.name)}</span>${st}${teamName(p.teamId) ? `<span class="tag">${esc(teamName(p.teamId))} · ${r.people}p</span>` : ''}`,
+        `<span class="clickable" data-act="saisie" data-id="${p.id}" title="Saisir du temps">${esc(p.name)}</span>${st}${r.atelier ? '<span class="tag atelier">Atelier</span>' : ''}${teamName(p.teamId) ? `<span class="tag">${esc(teamName(p.teamId))} · ${r.people}p</span>` : ''}`,
         num(r.hours), num(r.hours / hpd), num(r.spent), num(r.raf),
         `<span class="${r.ecart > 0 ? 'pos' : r.ecart < 0 ? 'neg' : ''}">${signed(r.ecart)}</span>`,
         `<span class="${r.late ? 'lateTxt' : ''}">${fd(r.end)}</span>`])}
@@ -584,18 +689,29 @@ function renderGantt(R) {
     }
   }
 
-  // Charge par équipe
-  if (state.teams.length) {
-    rows += `<div class="g-row sep">${left(['Charge équipes (personnes / jour)', '', '', '', '', '', ''])}<div class="g-time" style="width:${tw}px"></div></div>`;
+  // Charge par équipe (personnes planifiées / présentes) et charge atelier
+  const hasAt = Object.keys(R.atelier).length;
+  if (state.teams.length || hasAt) {
+    rows += `<div class="g-row sep">${left(['Charge (personnes / jour)', '', '', '', '', '', ''])}<div class="g-time" style="width:${tw}px"></div></div>`;
     for (const t of state.teams) {
-      const L = R.load[t.id] || {};
+      const L = R.load[t.id] || {}, emps = R.staff[t.id];
       let cells = '';
-      for (const [d, v] of Object.entries(L)) {
+      for (const [d, {n: v, at}] of Object.entries(L)) {
         if (d < start || d > end) continue;
-        const cls = v > t.capacity ? 'load-over' : v === +t.capacity ? 'load-full' : 'load-ok';
-        cells += `<div class="loadcell ${cls}" style="left:${X(d) + 1}px;width:${dw - 2}px" data-tip="${esc(t.name)} — ${fdl(d)}\n${v} pers. planifiées / capacité ${t.capacity}${v > t.capacity ? '\n⚠ Surcharge' : ''}">${ui.zoom === 'day' ? v : ''}</div>`;
+        const cap = teamCapacity(R.staff, t, d);
+        const cls = v > cap ? 'load-over' : v === cap ? 'load-full' : 'load-ok';
+        cells += `<div class="loadcell ${cls}" style="left:${X(d) + 1}px;width:${dw - 2}px" data-tip="${esc(t.name)} — ${fdl(d)}\n${v} pers. planifiées / ${cap} ${emps ? 'présente(s)' : 'de capacité'}${at ? `\ndont ${at} à l'atelier` : ''}${v > cap ? '\n⚠ Surcharge' : ''}">${ui.zoom === 'day' ? v : ''}</div>`;
       }
-      rows += `<div class="g-row">${left([`${esc(t.name)} <span class="muted">· capacité ${t.capacity}</span>`, '', '', '', '', '', ''])}<div class="g-time" style="width:${tw}px">${cells}</div></div>`;
+      const info = emps ? `${emps.length} salarié${emps.length > 1 ? 's' : ''}` : `capacité ${t.capacity}`;
+      rows += `<div class="g-row">${left([`${esc(t.name)} <span class="muted">· ${info}</span>`, '', '', '', '', '', ''])}<div class="g-time" style="width:${tw}px">${cells}</div></div>`;
+    }
+    if (hasAt) {
+      let cells = '';
+      for (const [d, v] of Object.entries(R.atelier)) {
+        if (d < start || d > end) continue;
+        cells += `<div class="loadcell load-at" style="left:${X(d) + 1}px;width:${dw - 2}px" data-tip="Atelier — ${fdl(d)}\n${v} pers. planifiées à l'atelier">${ui.zoom === 'day' ? v : ''}</div>`;
+      }
+      rows += `<div class="g-row">${left(['Atelier <span class="muted">· toutes équipes</span>', '', '', '', '', '', ''])}<div class="g-time" style="width:${tw}px">${cells}</div></div>`;
     }
   }
 
@@ -652,36 +768,79 @@ function phaseRow(p) {
     <td><input data-k="hours" type="number" min="0" step="0.5" value="${p.hours}" required></td>
     <td><input data-k="people" type="number" min="1" step="1" value="${p.people}" required></td>
     <td><select data-k="teamId">${teams}</select></td>
+    <td><select data-k="place"><option value="chantier">Chantier</option><option value="atelier" ${p.place === 'atelier' ? 'selected' : ''}>Atelier</option></select></td>
     <td><select data-k="startMode"><option value="after" ${p.startMode !== 'date' ? 'selected' : ''}>Après précédente</option><option value="date" ${p.startMode === 'date' ? 'selected' : ''}>Date fixe</option></select></td>
     <td><input data-k="startDate" type="date" value="${p.startDate || ''}" ${p.startMode === 'date' ? '' : 'disabled'}></td>
     <td class="muted dur"></td>
     <td><button type="button" class="icon" data-del title="Supprimer la phase">✕</button></td></tr>`;
 }
-function updateDurations() {
-  const hpd = state.settings.hoursPerDay;
-  fC.querySelectorAll('#phRows tr').forEach(tr => {
-    const h = +tr.querySelector('[data-k=hours]').value || 0, ppl = Math.max(1, +tr.querySelector('[data-k=people]').value || 1);
-    tr.querySelector('.dur').textContent = Math.max(1, Math.ceil(h / (hpd * ppl))) + ' j';
-    const mode = tr.querySelector('[data-k=startMode]').value, di = tr.querySelector('[data-k=startDate]');
-    di.disabled = mode !== 'date'; di.required = mode === 'date';
+// Lit la fiche chantier (sans l'enregistrer).
+function readChantierForm() {
+  const phases = [...fC.querySelectorAll('#phRows tr')].map(tr => {
+    const v = k => tr.querySelector(`[data-k=${k}]`).value;
+    return {id: tr.dataset.id, name: v('name').trim(), hours: +v('hours'), people: Math.max(1, +v('people') || 1), teamId: v('teamId'),
+      place: v('place'), startMode: v('startMode'), startDate: v('startDate')};
   });
+  const startMode = fC.startMode.value;
+  return {name: fC.name.value.trim(), client: fC.client.value.trim(), color: fC.color.value, startMode,
+    startDate: fC.startDate.value, afterId: startMode === 'after' ? fC.afterId.value : '', phases};
+}
+// Met à jour les champs de début, les durées et l'aperçu des dates calculées avant enregistrement.
+function updateDurations() {
+  const mode = fC.startMode.value;
+  $('#lAfter').hidden = mode !== 'after';
+  fC.afterId.required = mode === 'after'; fC.startDate.required = mode !== 'after';
+  $('#lDateTxt').textContent = {after: 'Pas avant le (facultatif)', from: 'À partir du', date: 'Date de début bloquée'}[mode];
+  $('#startHint').textContent = {
+    after: 'Le chantier démarre le jour ouvré qui suit la fin prévue du chantier choisi, et glisse si celui-ci prend du retard.',
+    from: 'Le chantier démarre au plus tôt à cette date.',
+    date: 'Le chantier démarre à cette date, quels que soient les autres chantiers.'}[mode];
+  fC.querySelectorAll('#phRows tr').forEach(tr => {
+    const m = tr.querySelector('[data-k=startMode]').value, di = tr.querySelector('[data-k=startDate]');
+    di.disabled = m !== 'date'; di.required = m === 'date';
+  });
+  // Calcul sur une copie de l'état où ce chantier est remplacé par la saisie en cours.
+  const data = readChantierForm(), id = editing?.id || '__new__', saved = state;
+  let R;
+  state = {...saved, chantiers: [...saved.chantiers.filter(c => c.id !== id), {id, ...data}]};
+  try { R = compute(); } finally { state = saved; }
+  const A = R.chantiers[id], warn = [];
+  fC.querySelectorAll('#phRows tr').forEach(tr => {
+    const r = R.phases[tr.dataset.id], p = data.phases.find(x => x.id === tr.dataset.id);
+    tr.querySelector('.dur').textContent = r ? r.baseDays + ' j' : '';
+    const n = R.staff[p.teamId]?.length;
+    if (n && p.people > n) warn.push(`« ${esc(p.name)} » : ${p.people} pers. demandées, l'équipe ne compte que ${n} salarié${n > 1 ? 's' : ''}.`);
+  });
+  $('#chPreview').innerHTML = A?.start && (mode === 'after' ? data.afterId : data.startDate)
+    ? `Dates calculées : <b>${fdl(A.baseStart)} → ${fdl(A.baseEnd)}</b> selon le devis${A.start !== A.baseStart || A.end !== A.baseEnd ? ` · prévision ${fdl(A.start)} → ${fdl(A.end)}` : ''}${warn.map(w => `<br><span class="warnTxt">⚠ ${w}</span>`).join('')}`
+    : mode === 'after' ? 'Choisissez le chantier après lequel enchaîner.' : 'Indiquez la date de début.';
+}
+function fillAfterOptions(c) {
+  const excl = editing ? dependents(editing.id) : new Set();
+  fC.afterId.innerHTML = '<option value="">— choisir —</option>' + state.chantiers
+    .filter(x => x !== editing && !excl.has(x.id))
+    .map(x => `<option value="${x.id}" ${x.id === c.afterId ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
 }
 function openChantier(id) {
   editing = id ? state.chantiers.find(c => c.id === id) : null;
-  const c = editing || {name: '', client: '', color: ['#2f6fde', '#2e9d5b', '#b5651d', '#8e44ad', '#c0392b', '#16a085'][state.chantiers.length % 6], startDate: todayStr(),
-    phases: [{id: uid(), name: 'Réalisation', hours: 35, people: 2, teamId: state.teams[0]?.id || '', startMode: 'after', startDate: ''}]};
+  const c = editing || {name: '', client: '', color: ['#2f6fde', '#2e9d5b', '#b5651d', '#8e44ad', '#c0392b', '#16a085'][state.chantiers.length % 6],
+    startMode: 'from', startDate: todayStr(), afterId: '',
+    phases: [{id: uid(), name: 'Réalisation', hours: 35, people: 2, teamId: state.teams[0]?.id || '', place: 'chantier', startMode: 'after', startDate: ''}]};
   $('#chTitle').textContent = editing ? 'Modifier le chantier' : 'Nouveau chantier';
-  fC.name.value = c.name; fC.client.value = c.client; fC.color.value = c.color; fC.startDate.value = c.startDate;
+  fC.name.value = c.name; fC.client.value = c.client; fC.color.value = c.color;
+  fC.startMode.value = c.startMode; fC.startDate.value = c.startDate; fillAfterOptions(c);
   $('#phRows').innerHTML = c.phases.map(phaseRow).join('');
   $('#delChantier').style.display = editing ? '' : 'none';
   updateDurations();
   $('#dlgChantier').showModal();
 }
 $('#addPhase').onclick = () => {
-  $('#phRows').insertAdjacentHTML('beforeend', phaseRow({id: uid(), name: 'Phase ' + ($('#phRows').children.length + 1), hours: 14, people: 2, teamId: state.teams[0]?.id || '', startMode: 'after', startDate: ''}));
+  $('#phRows').insertAdjacentHTML('beforeend', phaseRow({id: uid(), name: 'Phase ' + ($('#phRows').children.length + 1), hours: 14, people: 2, teamId: state.teams[0]?.id || '', place: 'chantier', startMode: 'after', startDate: ''}));
   updateDurations();
 };
 $('#phRows').addEventListener('input', updateDurations);
+$('#phRows').addEventListener('change', updateDurations);
+for (const k of ['startMode', 'afterId', 'startDate']) fC[k].addEventListener('change', updateDurations);
 $('#phRows').addEventListener('click', ev => {
   const b = ev.target.closest('[data-del]'); if (!b) return;
   const tr = b.closest('tr'), id = tr.dataset.id, nE = state.entries.filter(e => e.phaseId === id).length;
@@ -691,11 +850,7 @@ $('#phRows').addEventListener('click', ev => {
 });
 fC.addEventListener('submit', ev => {
   ev.preventDefault();
-  const phases = [...fC.querySelectorAll('#phRows tr')].map(tr => {
-    const v = k => tr.querySelector(`[data-k=${k}]`).value;
-    return {id: tr.dataset.id, name: v('name').trim(), hours: +v('hours'), people: Math.max(1, +v('people')), teamId: v('teamId'), startMode: v('startMode'), startDate: v('startDate')};
-  });
-  const data = {name: fC.name.value.trim(), client: fC.client.value.trim(), color: fC.color.value, startDate: fC.startDate.value, phases};
+  const data = readChantierForm(), phases = data.phases;
   if (editing) {
     const keep = new Set(phases.map(p => p.id)), old = editing.phases.map(p => p.id).filter(id => !keep.has(id));
     state.entries = state.entries.filter(e => !old.includes(e.phaseId));
@@ -704,7 +859,10 @@ fC.addEventListener('submit', ev => {
   $('#dlgChantier').close(); render();
 });
 $('#delChantier').onclick = () => {
-  if (!confirm(`Supprimer le chantier « ${editing.name} » et toutes ses saisies ?`)) return;
+  const next = state.chantiers.filter(c => c.startMode === 'after' && c.afterId === editing.id);
+  if (!confirm(`Supprimer le chantier « ${editing.name} » et toutes ses saisies ?${next.length ? `\n\n${next.map(c => `« ${c.name} »`).join(', ')} ne sera plus enchaîné : son début restera à la date prévue actuellement.` : ''}`)) return;
+  const R = compute();
+  for (const c of next) Object.assign(c, {startMode: 'from', startDate: R.chantiers[c.id].planStart, afterId: ''});
   const ids = new Set(editing.phases.map(p => p.id));
   state.entries = state.entries.filter(e => !ids.has(e.phaseId));
   state.chantiers = state.chantiers.filter(c => c !== editing);
@@ -714,11 +872,28 @@ $('#delChantier').onclick = () => {
 /* ---------- Paramètres ---------- */
 const fP = $('#fSettings');
 const teamRow = t => `<tr data-id="${t.id}"><td><input data-k="name" value="${esc(t.name)}" required></td><td><input data-k="capacity" type="number" min="1" step="1" value="${t.capacity}" required></td><td><button type="button" class="icon" data-del>✕</button></td></tr>`;
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+// Options d'équipe des salariés, d'après les lignes d'équipes en cours d'édition.
+const teamOptions = sel => '<option value="">—</option>' + [...$('#teamRows').querySelectorAll('tr')].map(tr =>
+  `<option value="${tr.dataset.id}" ${tr.dataset.id === sel ? 'selected' : ''}>${esc(tr.querySelector('[data-k=name]').value)}</option>`).join('');
+const empRow = e => `<tr data-id="${e.id}"><td><input data-k="name" value="${esc(e.name)}" required></td>
+  <td><select data-k="teamId">${teamOptions(e.teamId)}</select></td>
+  ${WEEK.map(d => `<td class="h"><input data-h="${d}" type="number" min="0" max="24" step="0.25" value="${+e.hours[d] || 0}"></td>`).join('')}
+  <td class="muted tot"></td><td><button type="button" class="icon" data-del>✕</button></td></tr>`;
+function refreshEmployees() {
+  $('#empRows').querySelectorAll('tr').forEach(tr => {
+    const sel = tr.querySelector('[data-k=teamId]'), v = sel.value;
+    sel.innerHTML = teamOptions(v);
+    tr.querySelector('.tot').textContent = num([...tr.querySelectorAll('[data-h]')].reduce((s, i) => s + (+i.value || 0), 0)) + ' h';
+  });
+}
 function openSettings() {
   const s = state.settings;
   fP.hoursPerDay.value = s.hoursPerDay; fP.frHolidays.checked = s.frHolidays; fP.holidays.value = s.holidays.join('\n');
   $('#workDays').innerHTML = workDaysHtml(s.workDays);
   $('#teamRows').innerHTML = state.teams.map(teamRow).join('');
+  $('#empRows').innerHTML = state.employees.map(empRow).join('');
+  refreshEmployees();
   refreshDbInfo();
   $('#dlgSettings').showModal();
 }
@@ -791,16 +966,31 @@ function applyTeams(tbody) {
   state.teams = [...tbody.querySelectorAll('tr')].map(tr => ({id: tr.dataset.id, name: tr.querySelector('[data-k=name]').value.trim() || 'Équipe', capacity: Math.max(1, +tr.querySelector('[data-k=capacity]').value || 1)}));
   const ids = new Set(state.teams.map(t => t.id));
   state.chantiers.forEach(c => c.phases.forEach(p => { if (!ids.has(p.teamId)) p.teamId = ''; }));
+  state.employees.forEach(e => { if (!ids.has(e.teamId)) e.teamId = ''; });
 }
 const workDaysHtml = days => [1, 2, 3, 4, 5, 6, 0].map(d => `<label class="inline"><input type="checkbox" value="${d}" ${days.includes(d) ? 'checked' : ''}>${['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][d]}</label>`).join('');
 $('#addTeam').onclick = () => $('#teamRows').insertAdjacentHTML('beforeend', teamRow({id: uid(), name: 'Équipe ' + ($('#teamRows').children.length + 1), capacity: 2}));
-$('#teamRows').addEventListener('click', ev => { if (ev.target.closest('[data-del]')) ev.target.closest('tr').remove(); });
+$('#teamRows').addEventListener('click', ev => { if (ev.target.closest('[data-del]')) { ev.target.closest('tr').remove(); refreshEmployees(); } });
+$('#teamRows').addEventListener('input', refreshEmployees);
+$('#addTeam').addEventListener('click', refreshEmployees);
+$('#addEmp').onclick = () => {
+  const hpd = +fP.hoursPerDay.value || 7, wd = [...$('#workDays').querySelectorAll('input:checked')].map(i => +i.value);
+  const firstTeam = $('#teamRows').querySelector('tr')?.dataset.id || '';
+  $('#empRows').insertAdjacentHTML('beforeend', empRow({id: uid(), name: 'Salarié ' + ($('#empRows').children.length + 1), teamId: firstTeam,
+    hours: Array.from({length: 7}, (_, d) => wd.includes(d) ? hpd : 0)}));
+  refreshEmployees();
+};
+$('#empRows').addEventListener('click', ev => { if (ev.target.closest('[data-del]')) ev.target.closest('tr').remove(); });
+$('#empRows').addEventListener('input', refreshEmployees);
 fP.addEventListener('submit', ev => {
   ev.preventDefault();
   const workDays = [...$('#workDays').querySelectorAll('input:checked')].map(i => +i.value);
   if (!workDays.length) return alert('Sélectionnez au moins un jour ouvré.');
   const holidays = fP.holidays.value.split(/\s+/).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s));
   state.settings = {hoursPerDay: +fP.hoursPerDay.value, workDays, frHolidays: fP.frHolidays.checked, holidays};
+  state.employees = [...$('#empRows').querySelectorAll('tr')].map(tr => ({id: tr.dataset.id,
+    name: tr.querySelector('[data-k=name]').value.trim() || 'Salarié', teamId: tr.querySelector('[data-k=teamId]').value,
+    hours: Array.from({length: 7}, (_, d) => Math.min(24, Math.max(0, +tr.querySelector(`[data-h="${d}"]`).value || 0)))}));
   applyTeams($('#teamRows'));
   $('#dlgSettings').close(); render();
 });
